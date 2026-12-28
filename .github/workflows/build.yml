@@ -1,0 +1,35 @@
+name: Build APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descomprimir proyecto
+        run: |
+          unzip -o grok-workspace.zip -d proyecto
+          find proyecto -maxdepth 3 -type f | head -100
+      - name: Buscar carpeta del proyecto
+        id: buscar
+        run: |
+          DIR=$(dirname "$(find proyecto -name settings.gradle -o -name settings.gradle.kts | head -1)")
+          echo "Carpeta: $DIR"
+          echo "dir=$DIR" >> $GITHUB_OUTPUT
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Compilar APK
+        working-directory: ${{ steps.buscar.outputs.dir }}
+        run: |
+          if [ ! -f gradlew ]; then
+            gradle wrapper --gradle-version 8.7
+          fi
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+      - name: Subir APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RachaPerfecta-APK
+          path: "**/build/outputs/apk/debug/*.apk"
